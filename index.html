@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For You ❤️</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+body {
+  margin: 0;
+  height: 100vh;
+  font-family: 'Pacifico', cursive;
+  overflow: hidden;
+  background: radial-gradient(circle at top, #ffd6e8, #ff9acb);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 2s ease;
+}
+
+body.zoom {
+  transform: scale(1.08);
+}
+
+/* BACKGROUND SLIDESHOW */
+.bg-slideshow {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background-size: cover;
+  background-position: center;
+  opacity: 1;
+  transition: opacity 2s ease;
+}
+
+/* BLUR OVERLAY */
+.bg-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 182, 193, 0.25);
+  z-index: 15;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+}
+
+/* POLAROIDS */
+
+.polaroids {
+  position: fixed;
+  top: 8vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+  width: min(1200px, 94vw);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  justify-items: center;
+}
+
+.polaroid {
+  position: relative;
+  width: 100%;
+  background: white;
+  padding: 8px 8px 34px;
+  border-radius: 8px;
+  box-shadow: 0 15px 35px rgba(255,105,180,0.35);
+  animation: popIn 0.8s ease forwards;
+  transition: transform 0.6s ease;
+}
+
+.polaroid img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+}
+
+.polaroid span {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Quicksand', sans-serif;
+  font-size: 0.75rem;
+  color: #ff3d8b;
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* CARD */
+.card {
+  position: relative;
+  z-index: 25;
+  background: rgba(255,245,250,0.97);
+  padding: 35px 45px;
+  border-radius: 28px;
+  text-align: center;
+  box-shadow: 0 25px 50px rgba(255,105,180,0.45);
+}
+
+h1 { color: #ff3d8b; }
+
+.buttons {
+  display: flex;
+  gap: 25px;
+  justify-content: center;
+}
+
+button {
+  font-family: 'Pacifico', cursive;
+  font-size: 1.5rem;
+  padding: 14px 32px;
+  border-radius: 50px;
+  border: none;
+  cursor: pointer;
+}
+
+#yesBtn { background: #ff69b4; color: white; }
+#noBtn { background: #ffd1dc; color: #ff3d8b; }
+
+#message {
+  display: none;
+  margin-top: 25px;
+  font-size: 2rem;
+  color: #ff3d8b;
+}
+
+/* LOVE MESSAGE */
+#loveMessage {
+  position: fixed;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  font-size: 4rem;
+  color: #ff3d8b;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* HEARTS */
+.heart {
+  position: fixed;
+  bottom: -20px;
+  font-size: 24px;
+  animation: floatHeart 6s linear forwards;
+  z-index: 30;
+}
+
+@keyframes floatHeart {
+  to { transform: translateY(-110vh) scale(1.4); opacity: 0; }
+}
+
+/* RESPONSIVE GRID */
+@media (max-width: 900px) {
+  .polaroids { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .polaroids { grid-template-columns: repeat(2, 1fr); top: 6vh; }
+
+  h1 { font-size: 1.5rem; }
+
+  button { font-size: 1rem; padding: 10px 20px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="bg-slideshow" id="bgSlide"></div>
+<div class="bg-overlay" id="overlay"></div>
+<div class="polaroids" id="polaroids"></div>
+
+<audio id="music" loop>
+  <source src="videoplayback.m4a" type="audio/mp4">
+</audio>
+
+<div class="card">
+  <h1 id="question">Will you be my Valentine? 💖</h1>
+  <div class="buttons">
+    <button id="yesBtn">Yes 💕</button>
+    <button id="noBtn">No 💔</button>
+  </div>
+  <div id="message">💕 1 Red Oman Never 2 💕</div>
+</div>
+
+<div id="loveMessage"></div>
+
+<script>
+const App = {
+  state: {
+    started: false,
+    noScale: 1,
+    slideshowIndex: 0,
+    intervals: {}
+  },
+
+  elements: {
+    bg: document.getElementById("bgSlide"),
+    overlay: document.getElementById("overlay"),
+    polaroids: document.getElementById("polaroids"),
+    yesBtn: document.getElementById("yesBtn"),
+    noBtn: document.getElementById("noBtn"),
+    music: document.getElementById("music"),
+    message: document.getElementById("message"),
+    question: document.getElementById("question"),
+    buttons: document.querySelector(".buttons"),
+    loveMessage: document.getElementById("loveMessage")
+  },
+
+  images: Array.from({ length: 12 }, (_, i) => `bg${i + 1}.jpg`)
+};
+
+App.init = function () {
+  this.personalize();
+  this.createPolaroids();
+  this.attachEvents();
+};
+
+App.personalize = function () {
+  const params = new URLSearchParams(window.location.search);
+  const name = params.get("name");
+  if (name) {
+    this.elements.question.textContent =
+      `Will you be my Valentine, ${name}? 💖`;
+  }
+};
+
+App.createPolaroids = function () {
+  this.elements.polaroids.innerHTML = '';
+
+  this.images.forEach((src) => {
+    const p = document.createElement("div");
+    p.className = "polaroid";
+
+    const img = document.createElement("img");
+    img.src = src;
+    p.appendChild(img);
+
+    const cap = document.createElement("span");
+    cap.textContent = "MY LOVE 💕";
+    p.appendChild(cap);
+
+    this.elements.polaroids.appendChild(p);
+  });
+};
+
+App.attachEvents = function () {
+  this.elements.yesBtn.addEventListener("click", () => this.handleYes());
+  this.elements.noBtn.addEventListener("click", () => this.handleNo());
+};
+
+App.handleNo = function () {
+  this.state.noScale -= 0.1;
+
+  this.elements.noBtn.style.transform =
+    `translate(${Math.random() * 120 - 60}px,
+               ${Math.random() * 120 - 60}px)
+     scale(${this.state.noScale})`;
+
+  if (this.state.noScale <= 0.4) {
+    this.elements.noBtn.style.display = "none";
+  }
+};
+
+App.handleYes = function () {
+  if (this.state.started) return;
+  this.state.started = true;
+
+  document.body.classList.add("zoom");
+  this.elements.overlay.style.opacity = 1;
+  this.elements.question.style.display = "none";
+  this.elements.buttons.style.display = "none";
+  this.elements.message.style.display = "block";
+
+  this.startMusic();
+  this.startSlideshow();
+  this.startShuffle();
+  this.startHearts();
+  this.typeMessage();
+};
+
+App.startMusic = function () {
+  const music = this.elements.music;
+  music.volume = 0;
+
+  music.play().catch(() => {
+    document.body.addEventListener("click", () => music.play(), { once: true });
+  });
+
+  const fade = setInterval(() => {
+    if (music.volume >= 0.6) clearInterval(fade);
+    else music.volume += 0.02;
+  }, 120);
+};
+
+App.startSlideshow = function () {
+  const { bg } = this.elements;
+
+  bg.style.backgroundImage =
+    `url('${this.images[this.state.slideshowIndex]}')`;
+  bg.style.opacity = 1;
+
+  this.state.intervals.slideshow = setInterval(() => {
+    bg.style.opacity = 0;
+
+    setTimeout(() => {
+      this.state.slideshowIndex =
+        (this.state.slideshowIndex + 1) % this.images.length;
+
+      bg.style.backgroundImage =
+        `url('${this.images[this.state.slideshowIndex]}')`;
+      bg.style.opacity = 1;
+    }, 1000);
+  }, 5000);
+};
+
+App.startShuffle = function () {
+  const polaroids = document.querySelectorAll(".polaroid");
+
+  this.state.intervals.shuffle = setInterval(() => {
+    polaroids.forEach(p => {
+      const dx = Math.random() * 20 - 10;
+      const dy = Math.random() * 20 - 10;
+      const rot = Math.random() * 30 - 15;
+      p.style.transform =
+        `translate(${dx}px, ${dy}px) rotate(${rot}deg)`;
+    });
+  }, 2000);
+};
+
+App.startHearts = function () {
+  this.state.intervals.hearts = setInterval(() => {
+    const h = document.createElement("div");
+    h.className = "heart";
+    h.textContent = "💖";
+    h.style.left = Math.random() * 100 + "vw";
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 6000);
+  }, 300);
+};
+
+App.typeMessage = function () {
+  const text = "I love you Jadine ❤️";
+  const el = this.elements.loveMessage;
+
+  el.textContent = "";
+  el.style.opacity = 1;
+
+  let i = 0;
+  const typing = setInterval(() => {
+    el.textContent += text[i];
+    i++;
+    if (i >= text.length) clearInterval(typing);
+  }, 100);
+};
+
+App.init();
+</script>
+
+</body>
+</html>
